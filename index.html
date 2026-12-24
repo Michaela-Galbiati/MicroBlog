@@ -5,22 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="MicroBlog: protótipo editorial de temas de ciência, saúde e bem-estar, sem aconselhamento médico.">
   <title>MicroBlog | Ciência no cotidiano</title>
-  <link rel="stylesheet" href="portfolio.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="/portfolio.css">
+  <script src="/app.js" defer></script>
 </head>
-<body id="inicio">
-  <a class="skip" href="#pautas">Pular para as pautas</a>
+<body>
+  <a class="skip" href="#content">Pular para o conteúdo</a>
   <header>
-    <a class="brand" href="#inicio"><span class="brand-mark" aria-hidden="true">m.</span> MicroBlog</a>
-    <nav aria-label="Navegação principal"><a href="#pautas">Pautas</a><a href="#sobre">Sobre</a></nav>
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">m.</span> MicroBlog</a>
+    <nav aria-label="Navegação principal"><a href="/" aria-current="page">Início</a><a href="/pautas/">Pautas</a><a href="/marcadas/">Marcadas</a><a href="/sobre/">Sobre</a></nav>
   </header>
-  <main>
+  <main id="content">
     <section class="hero">
       <div>
         <p class="eyebrow">PROTÓTIPO EDITORIAL / PORTFÓLIO</p>
         <h1>Ciência no<br><em>cotidiano.</em></h1>
         <p class="intro">Um espaço conceitual para organizar pautas sobre corpo, mente, saúde e prevenção, com uma experiência de leitura clara e acessível.</p>
-        <a class="button" href="#pautas">Explorar pautas</a>
+        <a class="button" href="/pautas/">Explorar pautas</a>
       </div>
       <div class="hero-art" aria-hidden="true">
         <div class="paper paper-back"><span></span><span></span><span></span></div>
@@ -30,63 +30,19 @@
     </section>
     <aside class="notice" aria-label="Escopo do protótipo">
       <strong>Uma demonstração de interface.</strong>
-      <p>As pautas abaixo são exemplos de organização editorial, não artigos médicos revisados, diagnósticos, tratamentos ou recomendações de saúde.</p>
+      <p>As pautas são exemplos de organização editorial, não artigos médicos revisados, diagnósticos, tratamentos ou recomendações de saúde.</p>
     </aside>
-    <section class="section" id="pautas">
-      <p class="eyebrow">EXPLORAR / CINCO PAUTAS</p>
-      <h2>Encontre um tema</h2>
-      <p class="muted">Filtre por seção, abra a pauta ou marque para ler durante esta visita.</p>
-      <div class="controls" hidden>
-        <label class="search" for="query">Buscar por tema<input id="query" type="search" placeholder="Ex.: vacinas"></label>
-        <label for="category">Seção<select id="category"><option value="all">Todas as seções</option><option value="mente">Corpo e mente</option><option value="prevencao">Saúde e prevenção</option><option value="cuidados">Cuidados</option></select></label>
-        <button id="saved-filter" class="secondary" type="button" aria-pressed="false">Marcadas (0)</button>
+    <section class="section">
+      <p class="eyebrow">EXPLORAR / TRÊS SEÇÕES</p>
+      <h2>Escolha uma linha editorial</h2>
+      <div class="category-grid">
+        <a class="category-card" href="/pautas/#mente"><span>01 / CORPO E MENTE</span><h3>Corpo e mente</h3><p>Probióticos e burnout. Explore modelos de abordagem editorial.</p></a>
+        <a class="category-card" href="/pautas/#prevencao"><span>02 / SAÚDE E PREVENÇÃO</span><h3>Saúde e prevenção</h3><p>Vacinas e antibióticos. Explore formas de organizar fontes e contexto.</p></a>
+        <a class="category-card" href="/pautas/#cuidados"><span>03 / CUIDADOS</span><h3>Cuidados</h3><p>Higiene das mãos. Explore um exemplo de organização de texto educativo.</p></a>
       </div>
-      <p id="result" role="status" aria-live="polite">5 pautas disponíveis.</p>
-      <div class="cards">
-        <article data-category="mente" class="card">
-          <div class="icon microbiota" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-          <div class="card-copy"><p class="tag">CORPO E MENTE</p><h3>Probióticos</h3><p>Exemplo de pauta sobre microbiota e a linguagem utilizada em divulgação científica.</p>
-            <details><summary>Abrir pauta</summary><p>Estrutura editorial proposta: apresentar os termos em discussão, identificar o contexto de pesquisa e separar hipóteses de evidências. Este protótipo não inclui indicação de produtos, suplementos ou eficácia clínica.</p></details>
-            <button type="button" class="save" aria-pressed="false" hidden>Marcar pauta</button>
-          </div>
-        </article>
-        <article data-category="prevencao" class="card">
-          <div class="icon vacinas" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="card-copy"><p class="tag">SAÚDE E PREVENÇÃO</p><h3>Vacinas</h3><p>Exemplo de pauta sobre fontes e contexto de informação em saúde pública.</p>
-            <details><summary>Abrir pauta</summary><p>Estrutura editorial proposta: apresentar a pergunta da pauta, indicar a data da informação e diferenciar fontes institucionais de opiniões. Não há calendário, indicação de vacina ou instruções neste exemplo.</p></details>
-            <button type="button" class="save" aria-pressed="false" hidden>Marcar pauta</button>
-          </div>
-        </article>
-        <article data-category="cuidados" class="card">
-          <div class="icon higiene" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="card-copy"><p class="tag">CUIDADOS</p><h3>Higiene das mãos</h3><p>Exemplo de pauta para organizar conteúdo educativo sobre hábitos de higiene.</p>
-            <details><summary>Abrir pauta</summary><p>Estrutura editorial proposta: organizar subtítulos e espaços reservados a referências institucionais, com linguagem simples. Este é um modelo de apresentação, e não um guia de procedimento.</p></details>
-            <button type="button" class="save" aria-pressed="false" hidden>Marcar pauta</button>
-          </div>
-        </article>
-        <article data-category="mente" class="card">
-          <div class="icon burnout" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="card-copy"><p class="tag">CORPO E MENTE</p><h3>Burnout</h3><p>Exemplo de pauta sobre a comunicação de temas de saúde no trabalho.</p>
-            <details><summary>Abrir pauta</summary><p>Estrutura editorial proposta: contextualizar o assunto, explicar o escopo do texto e indicar quais termos precisariam de revisão especializada. Este modelo não inclui avaliação de sintomas, diagnóstico ou tratamento.</p></details>
-            <button type="button" class="save" aria-pressed="false" hidden>Marcar pauta</button>
-          </div>
-        </article>
-        <article data-category="prevencao" class="card">
-          <div class="icon antibioticos" aria-hidden="true"><i></i><i></i><i></i></div>
-          <div class="card-copy"><p class="tag">SAÚDE E PREVENÇÃO</p><h3>Antibióticos</h3><p>Exemplo de pauta sobre a apresentação de conceitos e referências de medicamentos.</p>
-            <details><summary>Abrir pauta</summary><p>Estrutura editorial proposta: separar conceitos gerais e perguntas de pesquisa, com campos reservados para fontes oficiais e revisão profissional. Não há orientações de uso, dosagem ou indicação de medicamentos.</p></details>
-            <button type="button" class="save" aria-pressed="false" hidden>Marcar pauta</button>
-          </div>
-        </article>
-      </div>
-    </section>
-    <section class="about" id="sobre">
-      <p class="eyebrow">SOBRE / O PROJETO</p>
-      <h2>Uma experiência de leitura.</h2>
-      <p>MicroBlog é um projeto pessoal de Michaela Galbiati, inspirado na proposta original de um blog de ciência e saúde. Esta versão demonstra navegação, agrupamento editorial, busca e acessibilidade em uma interface estática.</p>
-      <p>Não solicita dados pessoais ou de saúde. As marcações existem somente durante a sessão atual da página; não há cadastro, atendimento, armazenamento persistente ou envio de informações.</p>
+      <div class="home-reading"><div><h2>Sua lista de leitura</h2><p class="muted">Marque pautas durante a visita e encontre-as em uma página própria.</p></div><a class="button" href="/marcadas/">Ver pautas marcadas</a></div>
     </section>
   </main>
-  <footer><strong>MicroBlog</strong><span>Projeto de portfólio · Michaela Galbiati</span><a href="#inicio">Voltar ao início</a></footer>
+  <footer><strong>MicroBlog</strong><span>Projeto de portfólio · Michaela Galbiati</span><a href="/">Voltar ao início</a></footer>
 </body>
 </html>

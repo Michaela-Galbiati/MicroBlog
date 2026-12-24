@@ -1,60 +1,72 @@
-"""Exercise the built MicroBlog prototype in Chromium."""
+"""Verify standalone editorial pages, session state, navigation and no external assets."""
 import os
 from playwright.sync_api import sync_playwright, expect
+
 base = os.getenv("BASE_URL", "http://localhost:8000").rstrip("/")
 options = {}
 if os.getenv("CHROMIUM_PATH"):
     options["executable_path"] = os.environ["CHROMIUM_PATH"]
+
 with sync_playwright() as p:
     browser = p.chromium.launch(**options)
     page = browser.new_page(viewport={"width":1280,"height":800}, reduced_motion="reduce")
     errors, requests = [], []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("request", lambda r: requests.append(r.url))
-    page.goto(base)
-    expect(page.get_by_role("heading",level=1)).to_be_visible()
-    expect(page.locator(".notice")).to_contain_text("não artigos médicos revisados")
+    page.goto(base + "/")
+    expect(page.get_by_role("heading",level=1)).to_contain_text("Ciência no")
+    expect(page.get_by_role("link",name="Início", exact=True)).to_have_attribute("aria-current","page")
+    page.get_by_role("link",name="Explorar pautas",exact=True).click()
+    expect(page).to_have_url(base+"/pautas/")
     expect(page.locator(".card:visible")).to_have_count(5)
-    expect(page.locator("img, video, audio, form, iframe")).to_have_count(0)
-    page.locator("#category").select_option("mente")
+    page.goto(base + "/pautas/#prevencao")
+    expect(page.locator("#category")).to_have_value("prevencao")
     expect(page.locator(".card:visible")).to_have_count(2)
+    page.locator("#category").select_option("mente")
     page.locator("#query").fill("probioticos")
     expect(page.locator(".card:visible")).to_have_count(1)
-    expect(page.get_by_role("heading",name="Probióticos")).to_be_visible()
-    summary = page.locator(".card:visible summary")
-    summary.focus()
-    summary.press("Enter")
-    expect(page.locator(".card:visible details")).to_have_attribute("open","")
+    page.get_by_role("link",name="Ler pauta: Probióticos").click()
+    expect(page).to_have_url(base+"/pautas/probioticos/")
+    expect(page.get_by_role("heading",level=1)).to_have_text("Probióticos")
+    expect(page.get_by_role("heading",name="Como organizar a pauta")).to_be_visible()
     page.get_by_role("button",name="Marcar pauta: Probióticos").click()
     expect(page.get_by_role("button",name="Desmarcar pauta: Probióticos")).to_have_attribute("aria-pressed","true")
-    page.locator("#query").fill("vacinas")
-    expect(page.locator(".card:visible")).to_have_count(0)
-    expect(page.locator("#result")).to_contain_text("Nenhuma")
-    page.locator("#category").select_option("all")
+    page.go_back()
+    expect(page).to_have_url(base+"/pautas/")
+    expect(page.locator("#query")).to_have_value("probioticos")
+    expect(page.locator("#category")).to_have_value("mente")
     expect(page.locator(".card:visible")).to_have_count(1)
-    page.locator("#query").fill("")
-    page.locator("#saved-filter").click()
+    page.go_forward()
+    expect(page.get_by_role("button",name="Desmarcar pauta: Probióticos")).to_have_attribute("aria-pressed","true")
+    page.get_by_role("link",name="Marcadas",exact=True).click()
+    expect(page).to_have_url(base+"/marcadas/")
     expect(page.locator(".card:visible")).to_have_count(1)
-    page.get_by_role("button",name="Desmarcar pauta: Probióticos").click()
-    expect(page.locator(".card:visible")).to_have_count(0)
-    expect(page.locator("#saved-filter")).to_be_focused()
-    page.locator("#saved-filter").click()
-    expect(page.locator(".card:visible")).to_have_count(5)
-    page.get_by_role("button",name="Marcar pauta: Vacinas").click()
     page.reload()
-    expect(page.locator("#saved-filter")).to_have_text("Marcadas (0)")
-    for anchor in ("pautas","sobre"):
-        page.locator(f"nav a[href='#{anchor}']").click()
-        expect(page).to_have_url(f"{base}/#{anchor}")
-    if os.getenv("SCREENSHOT_DIR"):
-        page.screenshot(path=os.path.join(os.environ["SCREENSHOT_DIR"],"desktop.png"),full_page=True)
-    for width in (375,768):
+    expect(page.get_by_role("button",name="Desmarcar pauta: Probióticos")).to_be_visible()
+    page.get_by_role("button",name="Desmarcar pauta: Probióticos").focus()
+    page.get_by_role("button",name="Desmarcar pauta: Probióticos").press("Enter")
+    expect(page.get_by_role("heading",name="Nenhuma pauta marcada")).to_be_visible()
+    expect(page.locator(".empty a")).to_be_focused()
+    page.goto(base + "/pautas/")
+    page.locator("#clear").click()
+    expect(page.locator(".card:visible")).to_have_count(5)
+    page.locator("#query").fill("não existente")
+    expect(page.locator("#result")).to_contain_text("Nenhuma")
+    page.locator("#clear").click()
+    routes = [("/", "Ciência no"),("/pautas/","Pautas editoriais"),("/pautas/probioticos/","Probióticos"),
+        ("/pautas/vacinas/","Vacinas"),("/pautas/higiene-das-maos/","Higiene das mãos"),("/pautas/burnout/","Burnout"),
+        ("/pautas/antibioticos/","Antibióticos"),("/marcadas/","Pautas marcadas"),("/sobre/","Uma experiência de leitura.")]
+    for width in (1280,375,768):
         page.set_viewport_size({"width":width,"height":812})
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.set_viewport_size({"width":375,"height":812})
-    if os.getenv("SCREENSHOT_DIR"):
-        page.screenshot(path=os.path.join(os.environ["SCREENSHOT_DIR"],"mobile.png"),full_page=True)
-    assert all(r.startswith(base + "/") for r in requests), requests
+        for route,title in routes:
+            response = page.goto(base+route)
+            assert response.ok, route
+            expect(page.get_by_role("heading",level=1)).to_contain_text(title)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (width,route)
+            expect(page.locator("img,video,audio,form,iframe")).to_have_count(0)
+            if os.getenv("SCREENSHOT_DIR") and width in (1280,375) and route in ("/","/pautas/","/pautas/probioticos/"):
+                page.screenshot(path=os.path.join(os.environ["SCREENSHOT_DIR"],f"{width}-{route.strip('/').replace('/','-') or 'home'}.png"),full_page=True)
+    assert all(r.startswith(base+"/") for r in requests), requests
     assert not errors, errors
     browser.close()
-print("Desktop, mobile, search, category, disclosures, marks and local-only demo: OK")
+print("9 standalone pages, deep links, back/forward, session marks and filters, keyboard, desktop/mobile, no external assets: OK")
