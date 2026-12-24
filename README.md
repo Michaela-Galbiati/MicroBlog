@@ -1,37 +1,41 @@
 # MicroBlog
 
-Projeto pessoal de Michaela Galbiati, inspirado no blog original de ciência, saúde e bem-estar. A versão modernizada é um **protótipo editorial de interface**: conserva as cinco pautas e respectivas seções originais, substituindo textos clínicos e mídias históricas por exemplos de organização de conteúdo.
+Projeto pessoal de Michaela Galbiati, inspirado no blog original de ciência, saúde e bem-estar. A versão atual é um **protótipo editorial multipágina**, preservando os cinco temas históricos e suas seções sem republicar textos clínicos ou mídias antigas.
 
-Não é um portal médico, fonte clínica, aconselhamento, ferramenta de diagnóstico ou atendimento. As pautas demonstrativas não fornecem recomendações de saúde ou informações clínicas verificadas.
+Não é portal médico, aconselhamento, ferramenta de diagnóstico ou atendimento. As pautas demonstrativas mostram como organizar um conteúdo e avaliar referências antes de eventual revisão profissional; não contêm recomendações clínicas.
 
-## Experiência
+## Páginas
 
-- Vitrine responsiva com cinco pautas editoriais.
-- Busca sem distinção de maiúsculas e acentos, combinada com filtro por seção.
-- Expansão nativa e acessível das pautas.
-- Marcações de leitura apenas durante a sessão da página, sem persistência.
-- Sem formulário, dados pessoais, cadastro, mídia ou serviços externos.
+O build gera nove páginas HTML independentes, com links reais e acesso direto:
+
+- `/`: início e linhas editoriais.
+- `/pautas/`: catálogo com busca e filtros por seção.
+- `/pautas/probioticos/`, `/pautas/vacinas/`, `/pautas/higiene-das-maos/`, `/pautas/burnout/`, `/pautas/antibioticos/`: páginas de detalhe, questão orientadora, estrutura de pauta, leitura crítica e limites.
+- `/marcadas/`: lista de leitura da sessão.
+- `/sobre/`: escopo e privacidade.
+
+A busca, o filtro e as marcações são mantidos localmente na sessão da aba (sessionStorage); podem ser limpos nos respectivos controles. Nenhum dado é coletado ou enviado a serviços externos. As páginas e conteúdos são acessíveis mesmo sem JavaScript, exceto pelos recursos interativos.
 
 ## Executar
 
-Requer Python 3; não depende de bibliotecas JavaScript:
+Requer Python 3, sem dependências JavaScript externas:
 
 ```bash
 python3 scripts/build.py
 python3 -m http.server 8000 --directory dist
 ```
 
-Acesse http://localhost:8000.
+Acesse http://localhost:8000. Publique **somente** a pasta `dist/`.
 
 ## Estrutura
 
-- `index.html`: vitrine e conteúdo editorial demonstrativo.
+- `index.html`: página inicial e template de navegação compartilhada.
 - `portfolio.css`: layout responsivo e ilustrações geométricas.
-- `app.js`: busca, filtros e marcações temporárias de leitura.
-- `scripts/build.py`: exporta apenas os quatro arquivos necessários para `dist/`.
-- `tests/smoke.py`: valida a experiência no Chromium.
+- `app.js`: busca, filtros e marcações em sessão local.
+- `scripts/build.py`: gera as páginas e copia apenas os recursos necessários.
+- `tests/smoke.py`: valida as nove páginas e navegação em Chromium.
 
-Páginas antigas, bibliotecas e mídias históricas foram preservadas no Git, mas não são carregadas ou publicadas no artefato. O ponto de entrada atual é `dist/index.html`.
+Páginas, bibliotecas e mídias históricas foram preservadas no Git, mas não fazem parte do artefato.
 
 ## Testar
 
@@ -47,4 +51,4 @@ Opcionalmente defina `BASE_URL` ou `CHROMIUM_PATH`.
 
 ## Licença
 
-Código sob [MIT](LICENSE). Mídias históricas não integram esta publicação, e materiais de terceiros permanecem sujeitos às respectivas condições de uso.
+Código sob [MIT](LICENSE). Mídias históricas não integram esta publicação; materiais de terceiros permanecem sujeitos às respectivas condições de uso.
