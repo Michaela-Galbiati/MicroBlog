@@ -1,46 +1,14 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="MicroBlog: protótipo editorial de temas de ciência, saúde e bem-estar, sem aconselhamento médico.">
-  <title>MicroBlog | Ciência no cotidiano</title>
-  <link rel="stylesheet" href="/portfolio.css">
-  <script src="/app.js" defer></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="{{DESCRIPTION}}"><meta name="theme-color" content="#162f37">
+<link rel="canonical" href="https://microblog-portfolio.vercel.app{{CANONICAL}}">
+<title>{{TITLE}} | MicroBlog</title><link rel="stylesheet" href="/portfolio.css"><script src="/app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#content">Pular para o conteúdo</a>
-  <header>
-    <div class="masthead"><a class="brand" href="/"><span class="brand-mark" aria-hidden="true">M</span><span>MicroBlog<span class="brand-subtitle">CIÊNCIA • SAÚDE • LEITURA CRÍTICA</span></span></a><span class="edition">CADERNO EDITORIAL <b>01</b></span></div>
-    <nav aria-label="Navegação principal"><a href="/" aria-current="page">Início</a><a href="/pautas/">Pautas</a><a href="/marcadas/">Marcadas</a><a href="/sobre/">Sobre</a></nav>
-  </header>
-  <main id="content">
-    <section class="hero">
-      <div>
-        <p class="eyebrow">CADERNO 01 &nbsp; / &nbsp; EM DESTAQUE</p>
-        <h1>Ciência no<br><em>cotidiano.</em></h1>
-        <p class="intro">Cinco pautas para explorar a linguagem da ciência e aprender a organizar informações sobre corpo, mente e prevenção. Um caderno de leitura e curiosidade.</p>
-        <a class="button" href="/pautas/">Explorar pautas</a>
-      </div>
-      <div class="hero-art" aria-hidden="true">
-        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit orbit-three"></div><div class="orb-core"></div><div class="orb-small"></div><div class="orb-dot"></div><div class="figure-caption">FIG. 01 <span>OLHAR CRÍTICO</span></div><strong class="issue-visual">IDEIAS<br>EM FOCO<span>.</span></strong>
-      </div>
-    </section>
-    <aside class="notice" aria-label="Escopo do protótipo">
-      <strong>Uma demonstração de interface.</strong>
-      <p>As pautas são exemplos de organização editorial, não artigos médicos revisados, diagnósticos, tratamentos ou recomendações de saúde.</p>
-    </aside>
-    <section class="section">
-      <p class="eyebrow">ÍNDICE DO CADERNO &nbsp; / &nbsp; 3 SEÇÕES</p>
-      <h2>Escolha uma linha editorial</h2>
-      <div class="category-grid">
-        <a class="category-card" href="/pautas/#mente"><span>01 / CORPO E MENTE</span><h3>Corpo e mente</h3><p>Probióticos e burnout. Explore modelos de abordagem editorial.</p></a>
-        <a class="category-card" href="/pautas/#prevencao"><span>02 / SAÚDE E PREVENÇÃO</span><h3>Saúde e prevenção</h3><p>Vacinas e antibióticos. Explore formas de organizar fontes e contexto.</p></a>
-        <a class="category-card" href="/pautas/#cuidados"><span>03 / CUIDADOS</span><h3>Cuidados</h3><p>Higiene das mãos. Explore um exemplo de organização de texto educativo.</p></a>
-      </div>
-      <div class="home-reading"><div><h2>Sua lista de leitura</h2><p class="muted">Marque pautas durante a visita e encontre-as em uma página própria.</p></div><a class="button" href="/marcadas/">Ver pautas marcadas</a></div>
-    </section>
-  </main>
-  <footer><strong>MicroBlog</strong><span>Projeto de portfólio · Michaela Galbiati</span><a href="/">Voltar ao início</a></footer>
-</body>
-</html>
+<a class="skip" href="#content">Ir para o conteúdo</a><div class="read-progress" aria-hidden="true"></div>
+<header><div class="masthead wrap"><a class="brand" href="/" aria-label="MicroBlog, início"><svg viewBox="0 0 50 50" width="50" height="50" aria-hidden="true"><circle cx="25" cy="25" r="21" stroke="currentColor" stroke-width="2" fill="none"/><path d="M11 26c5-15 10 13 17-4s8 3 11 10M16 15l3 1m9 18 4-2" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="33" cy="14" r="3" fill="#c96e38"/></svg><span><strong>Micro<span class="brand-accent">Blog.</span></strong><small>BIODIVERSIDADE INVISÍVEL</small></span></a><button class="menu-toggle" type="button" aria-expanded="false" aria-controls="nav" hidden>Menu</button><nav id="nav" aria-label="Navegação principal"><a href="/" data-nav>Início</a><a href="/artigos/" data-nav>Artigos</a><a href="/atlas/" data-nav>Atlas</a><a href="/galeria/" data-nav>Galeria</a><a href="/sobre/" data-nav>Sobre</a></nav><a class="header-search" href="/artigos/#query" aria-label="Buscar artigos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m14 14 6 6" stroke="currentColor" stroke-width="2"/></svg></a></div></header>
+<main id="content">{{MAIN}}</main>
+<footer><div class="wrap footer-inner"><div><a href="/" class="footer-brand">MicroBlog.</a><p>O invisível também conta histórias.</p><small>Divulgação científica · Projeto de Michaela Galbiati</small></div><div><a href="/artigos/">Artigos</a><a href="/atlas/">Atlas</a><a href="/galeria/">Créditos de imagens</a><a href="/sobre/">Política editorial</a></div><a href="#content" class="top-link">↑ Início da página</a></div></footer>
+</body></html>
