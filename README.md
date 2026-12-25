@@ -1,54 +1,28 @@
-# MicroBlog
+# MicroBlog · Biodiversidade invisível
 
-Projeto pessoal de Michaela Galbiati, inspirado no blog original de ciência, saúde e bem-estar. A versão atual é um **protótipo editorial multipágina**, preservando os cinco temas históricos e suas seções sem republicar textos clínicos ou mídias antigas.
+Revista digital de divulgação científica e projeto de portfólio de Michaela Galbiati. A edição de dezembro de 2026 reúne 18 textos originais sobre microrganismos e vírus, organizados em oito temas: bactérias, fungos, vírus, arqueias, protistas e microalgas, microbioma, ecologia/pesquisa e saúde pública.
 
-Não é portal médico, aconselhamento, ferramenta de diagnóstico ou atendimento. As pautas demonstrativas mostram como organizar um conteúdo e avaliar referências antes de eventual revisão profissional; não contêm recomendações clínicas.
+Cada artigo tem seções de leitura, conceito central, referências científicas verificáveis e textos relacionados. O atlas, glossário, acervo pesquisável e galeria de cinco micrografias autênticas possuem páginas próprias. A busca funciona localmente, os modais de imagem preservam foco e navegação por teclado, e animações respeitam a preferência por movimento reduzido. Não há login, rastreamento, banco de dados ou envio de informações. Não é um portal médico nem uma publicação revisada por pares; os textos são sínteses educativas elaboradas com apoio de IA.
 
-## Páginas
-
-O build gera nove páginas HTML independentes, com links reais e acesso direto:
-
-- `/`: início e linhas editoriais.
-- `/pautas/`: catálogo com busca e filtros por seção.
-- `/pautas/probioticos/`, `/pautas/vacinas/`, `/pautas/higiene-das-maos/`, `/pautas/burnout/`, `/pautas/antibioticos/`: páginas de detalhe, questão orientadora, estrutura de pauta, leitura crítica e limites.
-- `/marcadas/`: lista de leitura da sessão.
-- `/sobre/`: escopo e privacidade.
-
-A busca, o filtro e as marcações são mantidos localmente na sessão da aba (sessionStorage); podem ser limpos nos respectivos controles. Nenhum dado é coletado ou enviado a serviços externos. As páginas e conteúdos são acessíveis mesmo sem JavaScript, exceto pelos recursos interativos.
-
-## Executar
-
-Requer Python 3, sem dependências JavaScript externas:
-
-```bash
+## Executar e testar
+```sh
 python3 scripts/build.py
 python3 -m http.server 8000 --directory dist
-```
-
-Acesse http://localhost:8000. Publique **somente** a pasta `dist/`.
-
-## Estrutura
-
-- `index.html`: página inicial e template de navegação compartilhada.
-- `portfolio.css`: layout responsivo e ilustrações geométricas.
-- `app.js`: busca, filtros e marcações em sessão local.
-- `scripts/build.py`: gera as páginas e copia apenas os recursos necessários.
-- `tests/smoke.py`: valida as nove páginas e navegação em Chromium.
-
-Páginas, bibliotecas e mídias históricas foram preservadas no Git, mas não fazem parte do artefato.
-
-## Testar
-
-Com o servidor em execução:
-
-```bash
+# em outro terminal
 python3 -m pip install playwright
 python3 -m playwright install chromium
 python3 tests/smoke.py
 ```
+O build gera somente HTML, CSS, JavaScript e as imagens explicitamente permitidas. O conteúdo histórico do repositório não é copiado. Publique exclusivamente `dist/`. Os antigos links de pautas continuam acessíveis como links de compatibilidade, sem marcações.
 
-Opcionalmente defina `BASE_URL` ou `CHROMIUM_PATH`.
+## Conteúdo e imagens
+- Textos e referências: `scripts/articles.py`.
+- Páginas, créditos, ilustrações esquemáticas e galerias: `scripts/build.py`.
+- Micrografias: `images/`. As imagens foram redimensionadas e convertidas para WebP; as miniaturas podem ser recortadas via CSS. As páginas de detalhes/galeria preservam a imagem inteira e contêm créditos.
+  - Diatomáceas: Gordon T. Taylor / NOAA Corps Collection, 1983; domínio público.
+  - Leveduras: Masur / Wikimedia Commons, 2010; domínio público.
+  - Bacteriófagos T4: AFADadcADSasd, 2017; CC BY 4.0.
+  - Bacillus subtilis: Peter Highton, 1968; CC0.
+  - Paramecium bursaria: Cucumberkvp; domínio público.
 
-## Licença
-
-Código sob [MIT](LICENSE). Mídias históricas não integram esta publicação; materiais de terceiros permanecem sujeitos às respectivas condições de uso.
+As licenças de cada imagem, e não a licença do código, regem sua reutilização; ver a galeria para os links originais e termos de atribuição. As ilustrações originais são identificadas como esquemáticas, não como imagens de microscópio.

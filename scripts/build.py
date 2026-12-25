@@ -1,116 +1,111 @@
-"""Generate nine standalone editorial pages and only the approved local assets."""
-from html import escape
+"""Generate only this new educational edition; legacy assets are never copied."""
+from html import escape as e
 from pathlib import Path
-import re
+from math import ceil
 import shutil
+import re
+from itertools import count
+DIAGRAM_IDS=count(1)
+from articles import ARTICLES,CATEGORIES,SOURCES
+ROOT=Path(__file__).resolve().parents[1]
+OUT=ROOT/"dist"
+TEMPLATE=(ROOT/"index.html").read_text()
+IMAGES={
+ "diatomaceas":("Diatomáceas do gelo marinho antártico","Gordon T. Taylor / NOAA Corps Collection (1983)","Domínio público","https://commons.wikimedia.org/wiki/File:Diatoms_through_the_microscope.jpg",""),
+ "leveduras":("Células de Saccharomyces cerevisiae, microscopia DIC","Masur / Wikimedia Commons (2010)","Domínio público","https://commons.wikimedia.org/wiki/File:S_cerevisiae_under_DIC_microscopy.jpg",""),
+ "fagos":("Bacteriófagos T4 em microscopia eletrônica","AFADadcADSasd / Wikimedia Commons (2017)","CC BY 4.0","https://commons.wikimedia.org/wiki/File:Bacteriophage.jpg","https://creativecommons.org/licenses/by/4.0/"),
+ "bacilo":("Corte de uma célula de Bacillus subtilis, microscopia eletrônica","Peter Highton (1968) / Wikimedia Commons","CC0 1.0","https://commons.wikimedia.org/wiki/File:Bacillus_subtilis_image.jpg","https://creativecommons.org/publicdomain/zero/1.0/"),
+ "paramecio":("Paramecium bursaria observado ao microscópio","Cucumberkvp / Wikimedia Commons","Domínio público","https://commons.wikimedia.org/wiki/File:Paramecium_Bursaria.jpg",""),
+}
+ARTICLE_IMAGES={"fitoplancton":"diatomaceas","leveduras":"leveduras","bacteriofagos":"fagos","bacterias":"bacilo","protozoarios":"paramecio"}
+ART_BY_ID={a[0]:a for a in ARTICLES}
+PALETTE={"bacteria":("#203b41","#a4ded0"),"fungus":("#453046","#f1b8c6"),"virus":("#2c354c","#bdc6ff"),"archaea":("#60452f","#ffcc8e"),"algae":("#163a54","#83d5f8"),"microbiome":("#263b4c","#b2d6d4"),"environment":("#4d492d","#dfdf9a"),"health":("#663c39","#ffd3ac")}
 
-ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "dist"
-TEMPLATE = (ROOT / "index.html").read_text(encoding="utf-8")
-CATEGORIES = {"mente": "Corpo e mente", "prevencao": "Saúde e prevenção", "cuidados": "Cuidados"}
-TOPICS = [
-    ("probioticos", "Probióticos", "mente", "microbiota",
-     "Exemplo de pauta sobre microbiota e a linguagem utilizada em divulgação científica.",
-     "Como uma publicação poderia diferenciar os termos utilizados em pesquisas de microbiota de afirmações comerciais?",
-     ["Apresentar os termos e o contexto em que aparecem na literatura.", "Organizar a diferença entre hipótese, resultado e interpretação.", "Reservar espaço para referências e revisão técnica antes de qualquer publicação."],
-     "Verificar se a fonte identifica o contexto, a data e as limitações do estudo, sem confundir uma hipótese com uma recomendação.",
-     "Este modelo não inclui indicação de produtos, suplementos ou eficácia clínica."),
-    ("vacinas", "Vacinas", "prevencao", "vacinas",
-     "Exemplo de pauta sobre fontes e contexto de informação em saúde pública.",
-     "Como organizar uma pauta de saúde pública de forma que a origem e a data da informação sejam claras?",
-     ["Definir a pergunta editorial e o público pretendido.", "Identificar as fontes institucionais e o período a que a informação se refere.", "Prever revisão especializada e atualização antes da publicação."],
-     "Distinguir uma notícia, uma opinião e uma publicação institucional; conferir a data e o contexto de cada referência.",
-     "Não há calendário, indicação de vacina ou instruções neste exemplo."),
-    ("higiene-das-maos", "Higiene das mãos", "cuidados", "higiene",
-     "Exemplo de pauta para organizar conteúdo educativo sobre hábitos de higiene.",
-     "Como apresentar uma pauta educativa com subtítulos claros e referências visíveis?",
-     ["Planejar um título e uma breve introdução.", "Organizar os subtítulos de forma que a leitura seja fácil de percorrer.", "Reservar campos para orientações institucionais revisadas e materiais acessíveis."],
-     "Verificar se a fonte é responsável pela informação, se está atualizada e se a linguagem corresponde ao público.",
-     "Este é um modelo de apresentação, não um guia de procedimento."),
-    ("burnout", "Burnout", "mente", "burnout",
-     "Exemplo de pauta sobre a comunicação de temas de saúde no trabalho.",
-     "Como contextualizar temas de saúde no trabalho sem transformar um texto em avaliação individual?",
-     ["Delimitar o tema e a finalidade editorial.", "Separar conceitos, contexto e questões que exigem revisão especializada.", "Prever uma revisão de linguagem que evite rótulos e generalizações."],
-     "Identificar a autoria, o escopo e as limitações da referência antes de extrair conclusões.",
-     "Este modelo não inclui avaliação de sintomas, diagnóstico ou tratamento."),
-    ("antibioticos", "Antibióticos", "prevencao", "antibioticos",
-     "Exemplo de pauta sobre a apresentação de conceitos e referências de medicamentos.",
-     "Como estruturar uma pauta sobre medicamentos sem oferecer instruções de uso?",
-     ["Separar os conceitos gerais das perguntas em aberto.", "Prever referências oficiais identificadas por data e escopo.", "Reservar uma etapa de revisão profissional antes de qualquer informação clínica."],
-     "Conferir a origem da informação e não atribuir recomendações a uma fonte sem uma referência verificável.",
-     "Não há orientações de uso, dosagem ou indicação de medicamentos."),
-]
+def mins(a): return max(2,ceil(sum(len(p.split()) for _,p in a[5])/175))
+def url(a): return f"/artigos/{a[0]}/"
+def credits(key):
+ title,author,license,source,license_url=IMAGES[key]
+ l=f'<a href="{license_url}" target="_blank" rel="noopener noreferrer">{e(license)}</a>' if license_url else e(license)
+ return f'{e(title)} · <a href="{source}" target="_blank" rel="noopener noreferrer">{e(author)}</a> · {l}. Redimensionada e convertida para WebP; miniaturas recortadas visualmente.'
+def real_image(key,zoom=False,priority=False):
+ title,author,license,source,_=IMAGES[key]
+ img=f'<img src="/images/{key}.webp" alt="{e(title)}" loading="{"eager" if priority else "lazy"}" decoding="async">'
+ if zoom: return f'<figure class="photo"><button class="photo-zoom" type="button" data-image="{key}" aria-label="Ampliar: {e(title)}">{img}<span class="zoom-label" aria-hidden="true">＋ Ampliar imagem</span></button><figcaption>{credits(key)}</figcaption></figure>'
+ return f'<div class="photo-card">{img}<span class="image-badge">MICROGRAFIA REAL</span></div>'
+def illustration(category):
+ kind=CATEGORIES[category][2]; bg,fg=PALETTE[kind]; pattern=f"dot-{kind}-{next(DIAGRAM_IDS)}"
+ # Original educational geometric drawings, never presented as photomicrographs.
+ if kind in ("bacteria","archaea"):
+  content=''.join(f'<g transform="translate({x} {y}) rotate({a})"><rect x="-51" y="-20" width="102" height="40" rx="20" fill="{fg}" opacity=".65" stroke="{fg}" stroke-width="3"/><path d="M-24 -3q12 -13 24 2t25 -1" stroke="{bg}" fill="none" stroke-width="3"/></g>' for x,y,a in [(90,88,30),(230,66,-24),(318,163,47),(140,210,-37),(410,75,16)])
+ elif kind=="fungus":
+  content=''.join(f'<g transform="translate({x} {y})"><ellipse rx="36" ry="45" fill="{fg}" opacity=".5" stroke="{fg}" stroke-width="3"/><circle cx="28" cy="-35" r="19" fill="{fg}" opacity=".8"/><circle cx="-8" cy="6" r="12" fill="none" stroke="{bg}" stroke-width="3"/></g>' for x,y in [(110,90),(270,120),(390,65),(176,216),(396,222)])
+ elif kind=="virus":
+  content=''.join(f'<g transform="translate({x} {y})"><polygon points="0,-32 29,-16 29,16 0,32 -29,16 -29,-16" fill="{fg}" opacity=".7"/><path d="M0 32V67M0 67L-24 83M0 67L24 83M0 67V88" stroke="{fg}" stroke-width="4" stroke-linecap="round"/></g>' for x,y in [(108,75),(250,150),(396,58)])
+ elif kind=="algae":
+  content=''.join(f'<g transform="translate({x} {y}) rotate({a})"><ellipse rx="19" ry="65" stroke="{fg}" stroke-width="4" fill="{fg}" opacity=".28"/><path d="M0 -60V60" stroke="{fg}" stroke-width="2"/><path d="M-16 -34H16M-18 -16H18M-18 0H18M-18 16H18M-16 34H16" stroke="{fg}" stroke-width="2"/></g>' for x,y,a in [(95,90,45),(250,65,-45),(397,135,36),(156,214,-26),(300,216,82)])
+ else:
+  content=''.join(f'<g transform="translate({x} {y})"><circle r="{r}" fill="{fg}" opacity=".16"/><circle r="{r-7}" fill="none" stroke="{fg}" stroke-width="2"/><circle r="{max(5,r//3)}" fill="{fg}" opacity=".8"/></g>' for x,y,r in [(100,80,36),(250,135,63),(390,65,40),(130,218,48),(408,218,52),(315,35,15)])
+ return f'<div class="diagram" style="--pic-bg:{bg};--pic-line:{fg}"><svg viewBox="0 0 500 280" aria-hidden="true"><defs><pattern id="{pattern}" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="{fg}" opacity=".25"/></pattern></defs><rect width="500" height="280" fill="{bg}"/><rect width="500" height="280" fill="url(#{pattern})"/>{content}</svg><span class="image-badge">ILUSTRAÇÃO ESQUEMÁTICA</span></div>'
 
-NOTICE = '''<aside class="notice" aria-label="Escopo do protótipo"><strong>Uma demonstração de interface.</strong><p>As pautas são exemplos de organização editorial, não artigos médicos revisados, diagnósticos, tratamentos ou recomendações de saúde.</p></aside>'''
-
-def heading(eyebrow, title, intro):
-    return f'<div class="page-heading"><p class="eyebrow">{escape(eyebrow)}</p><h1>{escape(title)}</h1><p class="muted">{escape(intro)}</p></div>'
-
-def save_button(slug, title):
-    return f'<button type="button" class="save" data-save="{slug}" data-title="{escape(title)}" aria-pressed="false" hidden>Marcar pauta</button>'
-
-def card(topic):
-    slug, title, category, icon, description, *_ = topic
-    return f'''<article class="card" data-id="{slug}" data-category="{category}" data-title="{escape(title)}">
-      <div class="icon {icon}" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div class="card-copy"><p class="tag">{escape(CATEGORIES[category].upper())}</p><h2>{escape(title)}</h2><p>{escape(description)}</p>
-      <a class="detail-link" href="/pautas/{slug}/">Ler pauta: {escape(title)}</a>{save_button(slug, title)}</div></article>'''
-
+def art(a): return real_image(ARTICLE_IMAGES[a[0]]) if a[0] in ARTICLE_IMAGES else illustration(a[2])
+def card(a):
+ slug,title,category,deck,concept,sections,point,refs=a
+ searchable=f"{title} {CATEGORIES[category][0]} {deck} {concept} "+' '.join(h+' '+p for h,p in sections)
+ return f'<article class="card reveal" data-article data-category="{category}" data-search="{e(searchable)}"><a class="card-visual" href="{url(a)}" aria-hidden="true" tabindex="-1">{art(a)}</a><div class="card-copy"><p class="overline">{e(CATEGORIES[category][0])} <span>· {mins(a)} min de leitura</span></p><h2><a href="{url(a)}">{e(title)}</a></h2><p>{e(deck)}</p><a class="read" href="{url(a)}" aria-label="Ler artigo: {e(title)}">Ler artigo <span>↗</span></a></div></article>'
+def section_heading(kicker,title,desc=''):return f'<div class="section-heading reveal"><p class="overline">{e(kicker)}</p><h1>{e(title)}</h1><p>{e(desc)}</p></div>'
+def cat_tiles(): return ''.join(f'<a class="cat-tile reveal" href="/temas/{k}/"><span class="cat-num">{i:02}</span><div><h3>{e(v[0])}</h3><p>{e(v[1])}</p></div><span class="cat-arrow">↗</span></a>' for i,(k,v) in enumerate(CATEGORIES.items(),1))
+def home():
+ pick=ART_BY_ID["fitoplancton"]
+ return f'''<section class="hero wrap"><div class="hero-copy"><p class="overline">REVISTA DIGITAL DE MICROBIOLOGIA <span class="live-dot"></span></p><h1>Um universo<br> <em>invisível.</em></h1><p>Conheça as formas de vida microscópicas e as entidades que transformam o planeta, nossos alimentos e o próprio corpo. Ciência acessível, referências reais e curiosidade sem fronteiras.</p><div class="actions"><a class="button" href="/artigos/">Explorar artigos <span>↗</span></a><a class="text-link" href="/galeria/">Ver micrografias →</a></div><div class="hero-meta"><span>{len(ARTICLES)} artigos</span><span>8 temas</span><span>5 micrografias reais</span></div></div><div class="hero-feature"><a href="{url(pick)}" class="hero-photo">{real_image("diatomaceas",priority=True)}<span class="hero-photo-label">FOCO 01 · FITOPLÂNCTON</span></a><div class="feature-caption"><p>EM DESTAQUE · BIOLOGIA MARINHA</p><a href="{url(pick)}">{e(pick[1])} <span>↗</span></a><small>Imagem: Gordon T. Taylor / NOAA · <a href="/galeria/">Créditos</a></small></div></div></section>
+ <div class="topic-band"><div class="wrap"><b>EXPLORE O MICRO MUNDO</b>{''.join(f'<a href="/temas/{k}/">{e(v[0])}</a>' for k,v in CATEGORIES.items())}</div></div>
+ <section class="wrap section"><div class="section-title reveal"><div><p class="overline">EDIÇÃO 01 / LEITURAS ESSENCIAIS</p><h2>Ciência em foco</h2></div><a class="text-link" href="/artigos/">Todos os artigos →</a></div><div class="cards">{''.join(card(ART_BY_ID[k]) for k in ["microbioma-humano","bacterias","leveduras","arqueias","bacteriofagos","protozoarios"])}</div></section>
+ <section class="atlas-band"><div class="wrap section"><div class="section-title reveal"><div><p class="overline">GUIA DE MICROBIOLOGIA</p><h2>Explore por tema</h2></div><a class="text-link" href="/atlas/">Consultar atlas →</a></div><div class="cat-grid">{cat_tiles()}</div></div></section>
+ <section class="wrap section"><div class="section-title reveal"><div><p class="overline">DO LABORATÓRIO AO PLANETA</p><h2>Outros horizontes</h2></div><a href="/artigos/" class="text-link">Buscar no acervo →</a></div><div class="cards">{''.join(card(ART_BY_ID[k]) for k in ["rizobios","metagenomica","antibioticos"])}</div></section>
+ <section class="wrap section mission reveal"><p class="overline">SOBRE O PROJETO</p><h2>Ciência para quem<br> gosta de fazer perguntas.</h2><p>Textos originais de divulgação científica, fontes institucionais e artigos de pesquisa. O MicroBlog convida você a conhecer a biodiversidade microscópica sem confundir descobertas com recomendações clínicas.</p><a class="button" href="/sobre/">Conheça o MicroBlog ↗</a></section>'''
 def catalog():
-    options = ''.join(f'<option value="{key}">{escape(text)}</option>' for key, text in CATEGORIES.items())
-    return f'''<section class="section" data-view="catalog">{heading("01 / CATÁLOGO", "Pautas editoriais", "Explore cinco temas. Busque, filtre por seção e abra os detalhes de cada pauta.")}
-    <div class="controls" hidden><label class="search" for="query">Buscar por tema<input id="query" type="search" placeholder="Ex.: vacinas"></label>
-    <label for="category">Seção<select id="category"><option value="all">Todas as seções</option>{options}</select></label>
-    <button class="secondary" type="button" id="clear">Limpar filtros</button></div>
-    <p id="result" role="status" aria-live="polite">5 pautas disponíveis.</p><div class="cards">{''.join(card(t) for t in TOPICS)}</div></section>{NOTICE}'''
-
-def marked():
-    return f'''<section class="section" data-view="marked">{heading("02 / LEITURA", "Pautas marcadas", "Seus itens de leitura são mantidos apenas nesta sessão da aba, sem cadastro ou envio de dados.")}
-    <div class="page-actions"><a class="secondary" href="/pautas/">Explorar todas as pautas</a><button class="secondary" id="clear-marks" type="button" hidden>Limpar marcações</button></div>
-    <p id="result" role="status" aria-live="polite">Ative o JavaScript para exibir suas marcações.</p>
-    <div class="cards">{''.join(card(t).replace('<article class="card"', '<article hidden class="card"') for t in TOPICS)}</div>
-    <div class="empty" id="empty" hidden><h2>Nenhuma pauta marcada</h2><p>Adicione uma pauta ao abrir o catálogo ou os detalhes.</p><a class="button" href="/pautas/">Explorar pautas</a></div></section>{NOTICE}'''
-
-def detail(topic):
-    slug, title, category, icon, description, question, stages, evaluation, limitation = topic
-    related = [t for t in TOPICS if t[0] != slug and t[2] == category]
-    if not related:
-        related = [t for t in TOPICS if t[0] != slug][:2]
-    return f'''<article class="section detail">
-    <a class="detail-link" href="/pautas/">Voltar às pautas</a>
-    <div class="detail-hero"><div>{heading(CATEGORIES[category].upper() + " / MODELO EDITORIAL", title, description)}{save_button(slug,title)}</div>
-      <div class="icon {icon} detail-art" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-    </div>
-    <div class="article-body"><section><p class="eyebrow">01 / QUESTÃO ORIENTADORA</p><h2>O ponto de partida</h2><p>{escape(question)}</p></section>
-    <section><p class="eyebrow">02 / ESTRUTURA</p><h2>Como organizar a pauta</h2><ol class="editorial-steps">{''.join(f'<li>{escape(s)}</li>' for s in stages)}</ol></section>
-    <section><p class="eyebrow">03 / LEITURA CRÍTICA</p><h2>Como avaliar uma referência</h2><p>{escape(evaluation)}</p></section>
-    <aside class="callout"><strong>Limites desta pauta</strong><p>{escape(limitation)}</p></aside></div>
-    <section><h2>Continue explorando</h2><div class="related">{''.join(f'<a class="category-card" href="/pautas/{t[0]}/"><span>{escape(CATEGORIES[t[2]].upper())}</span><h3>{escape(t[1])}</h3><p>{escape(t[4])}</p></a>' for t in related)}</div></section></article>{NOTICE}'''
-
+ opts=''.join(f'<option value="{k}">{e(v[0])}</option>' for k,v in CATEGORIES.items())
+ return f'''<section class="wrap section">{section_heading("ACERVO DIGITAL","Artigos e descobertas","Explore todos os textos de microbiologia publicados nesta edição.")}<div class="controls" hidden><label>Buscar no acervo<input id="query" type="search" placeholder="Ex.: arqueias, fitoplâncton, DNA" maxlength="100"></label><label>Filtrar por tema<select id="category"><option value="all">Todos os temas</option>{opts}</select></label><button class="secondary" type="button" id="clear">Limpar filtros</button></div><p class="result" id="result" role="status">{len(ARTICLES)} artigos</p><div class="cards">{''.join(card(a) for a in ARTICLES)}</div><div id="empty" class="empty" hidden><h2>Nenhum artigo encontrado</h2><p>Tente outros termos ou escolha outro tema.</p></div></section>'''
+def category_page(key):
+ title,desc,_=CATEGORIES[key]; items=[a for a in ARTICLES if a[2]==key]
+ return f'<section class="wrap section"><a href="/atlas/" class="text-link">← Todos os temas</a>{section_heading("CADERNO TEMÁTICO",title,desc)}<div class="category-visual">{illustration(key)}<div><p class="overline">{len(items):02} ARTIGOS</p><h2>Uma nova escala de descoberta.</h2><p>{e(desc)}</p></div></div><div class="cards">{ "".join(card(a) for a in items) }</div></section>'
+def article(a):
+ slug,title,category,deck,concept,sections,point,refs=a
+ visual=real_image(ARTICLE_IMAGES[slug],True,True) if slug in ARTICLE_IMAGES else f'<figure class="article-diagram">{illustration(category)}<figcaption>Ilustração editorial; sem escala, não é micrografia.</figcaption></figure>'
+ links=''.join(f'<li><a href="{SOURCES[k][1]}" target="_blank" rel="noopener noreferrer">{e(SOURCES[k][0])} ↗</a></li>' for k in refs)
+ related=([x for x in ARTICLES if x[2]==category and x[0]!=slug]+[x for x in ARTICLES if x[2]!=category])[:3]
+ paras=''.join(f'<section class="article-section" id="parte-{i}"><h2>{e(h)}</h2><p>{e(p)}</p></section>' for i,(h,p) in enumerate(sections,1))
+ toc=''.join(f'<a href="#parte-{i}">{i:02} · {e(h)}</a>' for i,(h,_) in enumerate(sections,1))
+ return f'''<article class="wrap section article"><nav class="breadcrumbs" aria-label="Trilha de navegação"><a href="/">Início</a> / <a href="/artigos/">Artigos</a> / <a href="/temas/{category}/">{e(CATEGORIES[category][0])}</a></nav><div class="article-title"><p class="overline">{e(CATEGORIES[category][0])} · EDIÇÃO DE DEZEMBRO 2026 · {mins(a)} MIN</p><h1>{e(title)}</h1><p class="deck">{e(deck)}</p><div class="byline">Redação MicroBlog <span>·</span> Divulgação científica</div></div>{visual}<div class="article-layout"><aside class="toc"><p class="overline">NESTE ARTIGO</p>{toc}<a href="#referencias">Referências científicas ↗</a></aside><div class="article-main">{paras}<aside class="takeaway"><span>PARA LEMBRAR</span><p>{e(point)}</p></aside><section class="references" id="referencias"><h2>Para aprofundar</h2><p>Fontes consultadas na preparação deste texto:</p><ul>{links}</ul><p class="small">Conteúdo educativo, não revisado por pares nem destinado a diagnóstico, tratamento ou aconselhamento individual.</p></section></div></div></article><section class="wrap section related"><div class="section-title"><h2>Continue lendo</h2><a class="text-link" href="/artigos/">Ver acervo →</a></div><div class="cards">{''.join(card(x) for x in related)}</div></section>'''
+def modal():
+ # Source/credit HTML is copied from visible photo caption, never fetched via JavaScript.
+ return '''<dialog id="image-dialog" class="image-dialog" aria-labelledby="image-title"><div class="dialog-head"><h2 id="image-title">Micrografia</h2><button type="button" class="close-modal" aria-label="Fechar imagem">×</button></div><img id="large-image" alt=""><p class="dialog-caption" id="image-credit"></p></dialog>'''
+def gallery():
+ return f'<section class="wrap section">{section_heading("ATLAS VISUAL","Sob o microscópio","Cinco micrografias autênticas, com autoria, origem e licença identificadas. Selecione uma imagem para ampliar.")}<div class="gallery">{ "".join(real_image(k,True) for k in IMAGES) }</div><p class="small">As ilustrações esquemáticas utilizadas em outros artigos são identificadas separadamente. As imagens reais não são geradas por IA.</p></section>'
+def atlas():
+ return f'''<section class="wrap section">{section_heading("GUIA VISUAL","Atlas do mundo micro","Um índice para conhecer grupos de microrganismos e os ambientes que habitam. Vírus são entidades acelulares estudadas pela microbiologia.")}<div class="cat-grid">{cat_tiles()}</div><div class="glossary"><h2>Glossário essencial</h2>{''.join(f'<details><summary>{e(k)}</summary><p>{e(v)}</p></details>' for k,v in [("Microrganismo","Organismo de escala microscópica, como muitas bactérias, arqueias, fungos e protistas."),("Eucarioto","Organismo cujas células tipicamente possuem núcleo membranoso."),("Microbiota","Conjunto de microrganismos de um ambiente definido."),("Microbioma","Comunidade microbiana e, em usos mais abrangentes, o conjunto de seus genes e interações."),("Fermentação","Processo metabólico de transformação de moléculas orgânicas para obtenção de energia."),("Metagenômica","Estudo genético de material proveniente de uma comunidade de organismos."),("Diatomácea","Microalga eucariótica com revestimento mineral característico de sílica.")])}</div></section>'''
 def about():
-    return f'''<section class="section">{heading("03 / SOBRE", "Uma experiência de leitura.", "MicroBlog é um projeto pessoal de Michaela Galbiati, inspirado na proposta original de um blog de ciência e saúde.")}
-    <div class="about-grid"><article class="callout"><h2>Uma interface editorial</h2><p>A versão atual apresenta cinco temas em páginas próprias com categorias, busca, leitura crítica e marcações de leitura.</p></article>
-    <article class="callout"><h2>Conteúdo conceitual</h2><p>Não há artigos médicos revisados, diagnóstico ou tratamento. Os exemplos mostram como estruturar uma pauta para eventual avaliação especializada.</p></article>
-    <article class="callout"><h2>Privacidade na sessão</h2><p>As buscas, filtros e marcações são mantidos localmente durante a sessão da aba. Não há backend, cadastro, coleta de dados pessoais ou serviço de atendimento. Você pode limpar os filtros e as marcações quando desejar.</p></article></div><a class="button" href="/pautas/">Explorar pautas</a></section>{NOTICE}'''
-
-def write_page(path, title, main, active):
-    html = re.sub(r"<title>.*?</title>", f"<title>{escape(title)} | MicroBlog</title>", TEMPLATE)
-    html = re.sub(r'<main id="content">[\s\S]*?</main>', lambda _: f'<main id="content">{main}</main>', html, count=1)
-    html = html.replace(' aria-current="page"', '', 1)
-    html = html.replace(f'<a href="{active}">', f'<a href="{active}" aria-current="page">', 1)
-    dest = OUT / path / "index.html"
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(html, encoding="utf-8")
-
-if OUT.exists():
-    shutil.rmtree(OUT)
+ return f'''<section class="wrap section">{section_heading("QUEM SOMOS","MicroBlog: curiosidade em escala microscópica","Projeto de divulgação científica e portfólio de Michaela Galbiati.")}<div class="about-grid"><article><h2>Propósito</h2><p>Apresentar microbiologia em linguagem acessível, aproximando conceitos acadêmicos da vida cotidiana, do ambiente e da tecnologia.</p></article><article><h2>Política editorial</h2><p>Os textos são sínteses de divulgação baseadas nas fontes citadas, redigidas com auxílio de IA e sem revisão por pares. Cada artigo distingue conhecimento científico de interpretação. Nenhum texto oferece protocolos laboratoriais ou recomendações clínicas.</p></article><article><h2>Direitos e privacidade</h2><p>Micrografias reais têm autoria, fonte e licença indicadas. Ilustrações esquemáticas são autorais. A busca é local, não há login, rastreadores, coleta de dados pessoais nem envio de comentários.</p><a href="/galeria/" class="text-link">Galeria e créditos →</a></article></div><h2>Fontes do projeto</h2><ul class="sources">{''.join(f'<li><a href="{v[1]}" target="_blank" rel="noopener noreferrer">{e(v[0])} ↗</a></li>' for v in SOURCES.values())}</ul></section>'''
+def write(path,title,main,active,description="",canonical=None):
+ html=TEMPLATE.replace("{{TITLE}}",e(title)).replace("{{DESCRIPTION}}",e(description or "MicroBlog: artigos de microbiologia com ciência acessível, ilustrações e micrografias reais.")).replace("{{MAIN}}",main+modal()).replace("{{CANONICAL}}",canonical or ("/"+path+"/" if path else "/"))
+ html=html.replace(f'href="{active}" data-nav',f'href="{active}" aria-current="page" data-nav')
+ dest=OUT/path/"index.html";dest.parent.mkdir(parents=True,exist_ok=True);dest.write_text(html)
+if OUT.exists():shutil.rmtree(OUT)
 OUT.mkdir()
-for name in ("index.html", "portfolio.css", "app.js", "LICENSE"):
-    shutil.copy2(ROOT / name, OUT / name)
-write_page("pautas", "Pautas editoriais", catalog(), "/pautas/")
-write_page("marcadas", "Pautas marcadas", marked(), "/marcadas/")
-write_page("sobre", "Sobre", about(), "/sobre/")
-for topic in TOPICS:
-    write_page(f"pautas/{topic[0]}", topic[1], detail(topic), "/pautas/")
-files = [f for f in OUT.rglob("*") if f.is_file()]
-print(f"Built {len(files)} files in {OUT} ({sum(f.stat().st_size for f in files):,} bytes)")
+for f in ("portfolio.css","app.js","LICENSE"):
+ if (ROOT/f).exists():shutil.copy2(ROOT/f,OUT/f)
+(OUT/"images").mkdir()
+for key in IMAGES:shutil.copy2(ROOT/"images"/(key+".webp"),OUT/"images"/(key+".webp"))
+write("","Microbiologia e ciência",home(),"/")
+write("artigos","Artigos e descobertas",catalog(),"/artigos/")
+write("atlas","Atlas de microbiologia",atlas(),"/atlas/")
+write("galeria","Galeria de micrografias",gallery(),"/galeria/")
+write("sobre","Sobre o MicroBlog",about(),"/sobre/")
+for key,(title,desc,_) in CATEGORIES.items():write(f"temas/{key}",title,category_page(key),"/atlas/",desc)
+for a in ARTICLES:write(f"artigos/{a[0]}",a[1],article(a),"/artigos/",a[3])
+# Existing inbound links remain valid without retaining obsolete terminology or functionality.
+write("pautas","Artigos e descobertas",catalog(),"/artigos/",canonical="/artigos/")
+for old,new in {"probioticos":"probioticos","antibioticos":"antibioticos","vacinas":"vacinas","higiene-das-maos":"higiene-das-maos"}.items():
+ a=ART_BY_ID[new];write(f"pautas/{old}",a[1],article(a),"/artigos/",a[3],url(a))
+for old in ["marcadas","pautas/burnout"]:
+ write(old,"Acervo de microbiologia",catalog(),"/artigos/",canonical="/artigos/")
+print(f"{len(list(OUT.rglob('index.html')))} páginas · {len(ARTICLES)} artigos · {len(IMAGES)} micrografias")
