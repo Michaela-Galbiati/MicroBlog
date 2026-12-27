@@ -91,7 +91,7 @@ def write(path,title,main,active,description="",canonical=None):
  dest=OUT/path/"index.html";dest.parent.mkdir(parents=True,exist_ok=True);dest.write_text(html)
 if OUT.exists():shutil.rmtree(OUT)
 OUT.mkdir()
-for f in ("portfolio.css","app.js","LICENSE"):
+for f in ("portfolio.css","app.js","LICENSE","favicon.png"):
  if (ROOT/f).exists():shutil.copy2(ROOT/f,OUT/f)
 (OUT/"images").mkdir()
 for key in IMAGES:shutil.copy2(ROOT/"images"/(key+".webp"),OUT/"images"/(key+".webp"))
